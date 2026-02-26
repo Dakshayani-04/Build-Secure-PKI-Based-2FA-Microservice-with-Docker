@@ -40,6 +40,10 @@ ENV PATH=/home/appuser/.local/bin:$PATH \
 # Copy application code
 COPY app/ /app/
 
+# Copy entrypoint script
+COPY app/entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh
+
 # Create data directory with proper permissions
 RUN mkdir -p /data && \
     chown -R appuser:appuser /app /data && \
@@ -47,8 +51,11 @@ RUN mkdir -p /data && \
 
 # Setup cron job
 COPY cron/cron-job.sh /usr/local/bin/cron-job.sh
-RUN chmod +x /usr/local/bin/cron-job.sh && \
-    echo "*/5 * * * * /usr/local/bin/cron-job.sh >> /data/cron.log 2>&1" | crontab -
+RUN chmod +x /usr/local/bin/cron-job.sh
+# Create crontab for appuser
+RUN echo '*/5 * * * * /usr/local/bin/cron-job.sh >> /data/cron.log 2>&1' > /tmp/crontab.txt && \
+    crontab /tmp/crontab.txt && \
+    rm /tmp/crontab.txt
 
 # Switch to non-root user
 USER appuser
@@ -61,4 +68,4 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
 EXPOSE 8080
 
 # Command to run
-CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8080"]
+ENTRYPOINT ["/app/entrypoint.sh"]
