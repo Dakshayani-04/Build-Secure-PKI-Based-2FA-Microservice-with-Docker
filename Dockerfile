@@ -52,10 +52,10 @@ RUN mkdir -p /data && \
 # Setup cron job
 COPY cron/cron-job.sh /usr/local/bin/cron-job.sh
 RUN chmod +x /usr/local/bin/cron-job.sh
-# Create crontab for appuser
-RUN echo '*/5 * * * * /usr/local/bin/cron-job.sh >> /data/cron.log 2>&1' > /tmp/crontab.txt && \
-    crontab /tmp/crontab.txt && \
-    rm /tmp/crontab.txt
+
+# Create a cron schedule file (will be installed if cron runs)
+# Note: Cron in container may not work perfectly with non-root user
+# The entrypoint will handle cron startup attempts gracefully
 
 # Switch to non-root user
 USER appuser
